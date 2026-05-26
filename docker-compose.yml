@@ -1,0 +1,67 @@
+version: '3.9'
+
+services:
+  app:
+    build: .
+    container_name: ucoparking-backend
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/ucoparking
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      AUTH0_ISSUER_URI: ${AUTH0_ISSUER_URI}
+      AUTH0_AUDIENCE: ${AUTH0_AUDIENCE}
+      CORS_ORIGINS: http://localhost:4200
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: ucoparking-postgres
+    environment:
+      POSTGRES_DB: ucoparking
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: ucoparking-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  nginx-waf:
+    image: owasp/modsecurity-crs:nginx-alpine
+    container_name: ucoparking-waf
+    ports:
+      - "80:80"
+    environment:
+      BACKEND: http://app:8080
+      PORT: 80
+      MODSEC_RULE_ENGINE: "On"
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
