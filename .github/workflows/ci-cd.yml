@@ -15,8 +15,8 @@ jobs:
         image: postgres:16-alpine
         env:
           POSTGRES_DB: ucoparking_test
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: ${{ secrets.DB_USERNAME }}
+          POSTGRES_PASSWORD: ${{ secrets.DB_PASSWORD }}
         ports:
           - 5432:5432
         options: >-
@@ -49,11 +49,14 @@ jobs:
         run: mvn clean verify -B
         env:
           DB_URL: jdbc:postgresql://localhost:5432/ucoparking_test
-          DB_USERNAME: postgres
-          DB_PASSWORD: postgres
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           REDIS_HOST: localhost
-          AUTH0_ISSUER_URI: https://test.auth0.com/
-          AUTH0_AUDIENCE: https://ucoparking.api
+          REDIS_PORT: 6379
+          REDIS_PASSWORD: ""
+          AUTH0_ISSUER_URI: ${{ secrets.AUTH0_ISSUER_URI }}
+          AUTH0_AUDIENCE: ${{ secrets.AUTH0_AUDIENCE }}
+          CORS_ORIGINS: ${{ secrets.CORS_ORIGINS }}
 
       - name: Build Docker image
         if: github.ref == 'refs/heads/main'
