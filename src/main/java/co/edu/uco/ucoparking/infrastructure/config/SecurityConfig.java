@@ -53,24 +53,22 @@ public class SecurityConfig {
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt.decoder(jwtDecoder()))
             );
-
         return http.build();
     }
 
     @Bean
     public JwtDecoder jwtDecoder() {
-        NimbusJwtDecoder decoder = JwtDecoders.fromOidcIssuerLocation(issuerUri);
-
+        NimbusJwtDecoder decoder = NimbusJwtDecoder
+                .withJwkSetUri(issuerUri + ".well-known/jwks.json")
+                .build();
         OAuth2TokenValidator<Jwt> audienceValidator = token -> {
             if (token.getAudience().contains(audience)) {
                 return OAuth2TokenValidatorResult.success();
             }
             return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Audiencia inválida.", null));
         };
-
         OAuth2TokenValidator<Jwt> withIssuer = JwtValidators.createDefaultWithIssuer(issuerUri);
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(withIssuer, audienceValidator));
-
         return decoder;
     }
 }
